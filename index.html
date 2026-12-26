@@ -1,142 +1,425 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>eSign CSR Ver 1.0</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>TAP Executive Approval — eSign CSR</title>
+  <meta name="description" content="Aplikasi Persetujuan & Tanda Tangan Digital CSR PT Triputra Agro Persada Tbk">
+  <meta name="theme-color" content="#0f172a">
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+  <!-- PWA Manifest & Mobile App Meta -->
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="eSign CSR">
 
-        html, body {
-            width: 100%;
-            height: 100%;
-            height: 100dvh;
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            background: #0f172a;
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        }
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
 
-        /* CONTAINER UTAMA */
-        .app-wrapper {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            height: 100dvh;
-            overflow: hidden;
-            background: #0f172a;
-        }
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0f172a;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #ffffff;
+    }
 
-        /* IFRAME GOOGLE APPS SCRIPT */
-        .gas-frame {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100dvh;
-            border: none;
-            display: block;
-            margin: 0;
-            padding: 0;
-        }
+    .app-wrapper {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0f172a;
+      padding-top: env(safe-area-inset-top, 0px);
+    }
 
-        /* LOADING SCREEN */
-        .loading-screen {
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100dvh;
-            background: #0f172a;
-            color: #ffffff;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 9999;
-            transition: opacity 0.5s ease, visibility 0.5s ease;
-        }
+    .gas-frame {
+      position: absolute;
+      top: env(safe-area-inset-top, 0px);
+      left: 0;
+      width: 100%;
+      height: calc(100% - env(safe-area-inset-top, 0px));
+      border: none;
+      display: block;
+      background: #f1f5f9;
+    }
 
-        .spinner {
-            width: 48px;
-            height: 48px;
-            border: 4px solid rgba(255, 255, 255, 0.12);
-            border-left-color: #00d2ff;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin-bottom: 16px;
-        }
+    /* Loading Screen */
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      background: linear-gradient(155deg, #091e3a 0%, #0f4c81 55%, #0f172a 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 9999;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
 
-        .loading-text {
-            font-weight: 600;
-            font-size: 14px;
-            letter-spacing: 0.5px;
-            text-align: center;
-        }
+    .brand-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      background: #ffffff;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    .brand-badge img { width: 100%; height: 100%; object-fit: contain; }
 
-        @keyframes spin {
-            to {
-                transform: rotate(360deg);
-            }
-        }
-    </style>
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid rgba(255, 255, 255, 0.16);
+      border-left-color: #00d2ff;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    .loading-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+
+    .loading-sub {
+      font-size: 12px;
+      color: #cbd5e1;
+      max-width: 280px;
+      line-height: 1.5;
+    }
+
+    /* Banner Install PWA (Non-Intrusive Bottom Bar) */
+    .install-banner {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      max-width: 460px;
+      margin: 0 auto;
+      background: #0f172a;
+      color: #ffffff;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 9500;
+    }
+    .install-banner.show { display: flex; }
+
+    .install-info { min-width: 0; flex: 1; }
+    .install-title { font-size: 12.5px; font-weight: 800; color: #ffffff; }
+    .install-desc { font-size: 11px; color: #94a3b8; margin-top: 2px; line-height: 1.35; }
+
+    .install-actions { display: flex; align-items: center; gap: 6px; shrink: 0; }
+    .btn-install {
+      background: #0ea5e9;
+      color: #0f172a;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-install:active { transform: scale(0.97); }
+    .btn-dismiss {
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      border: none;
+      border-radius: 10px;
+      width: 30px;
+      height: 30px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    /* Overlay Offline Blank Spot Kebun */
+    .offline-overlay {
+      position: fixed;
+      inset: 0;
+      background: #0f172a;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      text-align: center;
+      gap: 12px;
+      z-index: 10000;
+    }
+    .offline-overlay.show { display: flex; }
+    .btn-retry {
+      margin-top: 6px;
+      background: #0f4c81;
+      color: #ffffff;
+      border: 1px solid #38bdf8;
+      border-radius: 12px;
+      padding: 10px 22px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
 </head>
 <body>
 
-    <!-- LOADING SCREEN -->
-    <div id="loading" class="loading-screen">
-        <div class="spinner"></div>
-        <p class="loading-text">
-            Memuat Portal TAP Untuk Negeri...
-        </p>
+  <!-- 1. LOADING SCREEN -->
+  <div id="loading" class="loading-screen">
+    <div class="brand-badge">
+      <img src="./icon-192.png" alt="Logo TAP eSign CSR">
     </div>
+    <div class="spinner"></div>
+    <div class="loading-title">TAP Executive Approval</div>
+    <p class="loading-sub">Memuat dokumen persetujuan digital CSR...</p>
+  </div>
 
-    <!-- APLIKASI GOOGLE APPS SCRIPT -->
-    <div class="app-wrapper">
-        <iframe
-            id="gasFrame"
-            class="gas-frame"
-            src="https://script.google.com/macros/s/AKfycbyrKM2F-yU523tV0CW9ehX4UmREBYPLboMpkoz2qAyehFl0qoFotrKMNFphCrGZgokJ/exec"
-            allow="geolocation; microphone; camera; clipboard-write"
-            scrolling="yes"
-            onload="hideLoading()">
-        </iframe>
+  <!-- 2. OFFLINE OVERLAY (AREA BLANK SPOT KEBUN) -->
+  <div id="offlineOverlay" class="offline-overlay">
+    <div style="font-size:40px;">📡</div>
+    <h2 style="font-size:17px;font-weight:800;">Koneksi Internet Terputus</h2>
+    <p style="font-size:12.5px;color:#94a3b8;max-width:300px;line-height:1.5;">
+      Aplikasi eSign CSR memerlukan koneksi internet untuk memverifikasi dan menandatangani dokumen secara aman.
+    </p>
+    <button type="button" class="btn-retry" onclick="reloadApp()">Coba Muat Ulang</button>
+  </div>
+
+  <!-- 3. APLIKASI GOOGLE APPS SCRIPT (eSign_CSR) -->
+  <div class="app-wrapper">
+    <iframe
+      id="gasFrame"
+      class="gas-frame"
+      title="TAP Executive Approval - eSign CSR"
+      allow="geolocation; microphone; camera; clipboard-write; clipboard-read; fullscreen"
+      onload="hideLoading()">
+    </iframe>
+  </div>
+
+  <!-- 4. BANNER INSTALL PWA (ANDROID & IOS) -->
+  <div id="installBanner" class="install-banner" role="region" aria-label="Pasang Aplikasi">
+    <div class="install-info">
+      <div class="install-title" id="installBannerTitle">Pasang TAP eSign CSR di HP</div>
+      <div class="install-desc" id="installBannerDesc">Buka persetujuan CSR 1 klik dari layar utama tanpa address bar browser.</div>
     </div>
+    <div class="install-actions">
+      <button type="button" id="btnInstallPwa" class="btn-install" onclick="triggerInstallPwa()">Pasang</button>
+      <button type="button" class="btn-dismiss" aria-label="Tutup" onclick="dismissInstallBanner()">&times;</button>
+    </div>
+  </div>
 
-    <!-- JAVASCRIPT -->
-    <script>
-        function hideLoading() {
-            const loader = document.getElementById("loading");
-            if (!loader) return;
+  <script>
+    // URL Deployment /exec proyek Google Apps Script eSign_CSR
+    var GAS_ESIGN_URL = "https://script.google.com/macros/s/AKfycbyrKM2F-yU523tV0CW9ehX4UmREBYPLboMpkoz2qAyehFl0qoFotrKMNFphCrGZgokJ/exec";
 
-            loader.style.opacity = "0";
-            loader.style.visibility = "hidden";
+    var HOST_SESSION_KEY = "tap_exec_approver_session_v1";
+    var HOST_TOKEN_KEY = "tap_exec_approver_token_v1";
+    var INSTALL_DISMISS_KEY = "tap_esign_install_dismissed_until";
 
-            setTimeout(function () {
-                loader.style.display = "none";
-            }, 500);
+    var loaderHidden = false;
+    var deferredInstallPrompt = null;
+
+    function hideLoading() {
+      if (loaderHidden) return;
+      loaderHidden = true;
+      var loader = document.getElementById("loading");
+      if (!loader) return;
+      loader.style.opacity = "0";
+      loader.style.visibility = "hidden";
+      setTimeout(function () { loader.style.display = "none"; }, 400);
+    }
+
+    function initFrameUrl() {
+      var frame = document.getElementById("gasFrame");
+      if (!frame) return;
+      var params = new URLSearchParams(window.location.search);
+      var csrCode = params.get("csr");
+      var finalUrl = GAS_ESIGN_URL;
+      if (csrCode && csrCode.trim()) {
+        finalUrl += (finalUrl.indexOf("?") === -1 ? "?" : "&") + "csr=" + encodeURIComponent(csrCode.trim());
+      }
+      frame.src = finalUrl;
+    }
+
+    function resizeApp() {
+      var frame = document.getElementById("gasFrame");
+      if (!frame) return;
+      frame.style.height = window.innerHeight + "px";
+    }
+
+    function reloadApp() {
+      if (!navigator.onLine) return;
+      document.getElementById("offlineOverlay").classList.remove("show");
+      loaderHidden = false;
+      var loader = document.getElementById("loading");
+      if (loader) {
+        loader.style.display = "flex";
+        loader.style.opacity = "1";
+        loader.style.visibility = "visible";
+      }
+      initFrameUrl();
+    }
+
+    // -----------------------------------------------------------------------
+    // FIRST-PARTY SESSION STORAGE BRIDGE (AGAR SESI 14 HARI AWET DI IPHONE & ANDROID)
+    // Hanya melayani origin resmi Google Apps Script (script.googleusercontent.com)
+    // -----------------------------------------------------------------------
+    function isTrustedGasOrigin(origin) {
+      if (!origin || typeof origin !== "string") return false;
+      return origin === "https://script.google.com" ||
+        /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/i.test(origin);
+    }
+
+    window.addEventListener("message", function (event) {
+      if (!isTrustedGasOrigin(event.origin)) return;
+      var data = event.data;
+      if (!data || typeof data !== "object") return;
+
+      if (data.type === "ESIGN_BRIDGE_HELLO") {
+        var storedToken = "";
+        var storedApprover = "";
+        try {
+          storedToken = localStorage.getItem(HOST_TOKEN_KEY) || "";
+          storedApprover = localStorage.getItem(HOST_SESSION_KEY) || "";
+        } catch (e) {}
+        if (event.source && typeof event.source.postMessage === "function") {
+          event.source.postMessage({
+            type: "ESIGN_BRIDGE_ACK",
+            token: storedToken,
+            approver: storedApprover
+          }, event.origin);
         }
+      } else if (data.type === "ESIGN_SESSION_SAVE") {
+        try {
+          if (typeof data.token === "string" && data.token.length > 10 && data.token.length < 4096) {
+            localStorage.setItem(HOST_TOKEN_KEY, data.token);
+          }
+          if (typeof data.approver === "string" && data.approver.length > 2 && data.approver.length < 16384) {
+            localStorage.setItem(HOST_SESSION_KEY, data.approver);
+          }
+        } catch (e) {}
+      } else if (data.type === "ESIGN_SESSION_CLEAR") {
+        try {
+          localStorage.removeItem(HOST_TOKEN_KEY);
+          localStorage.removeItem(HOST_SESSION_KEY);
+        } catch (e) {}
+      }
+    });
 
-        function resizeApp() {
-            const frame = document.getElementById("gasFrame");
-            if (!frame) return;
-            frame.style.top = "0px";
-            frame.style.height = "100dvh";
-        }
+    // -----------------------------------------------------------------------
+    // PWA INSTALL PROMPT (ANDROID CHROME + PANDUAN IOS SAFARI)
+    // -----------------------------------------------------------------------
+    function isRunningStandalone() {
+      return window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true;
+    }
 
-        window.addEventListener("resize", resizeApp);
-        window.addEventListener("orientationchange", function () {
-            setTimeout(resizeApp, 300);
+    function isDismissedRecently() {
+      try {
+        var until = parseInt(localStorage.getItem(INSTALL_DISMISS_KEY) || "0", 10);
+        return until > Date.now();
+      } catch (e) { return false; }
+    }
+
+    function dismissInstallBanner() {
+      var banner = document.getElementById("installBanner");
+      if (banner) banner.classList.remove("show");
+      try {
+        localStorage.setItem(INSTALL_DISMISS_KEY, String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+      } catch (e) {}
+    }
+
+    function triggerInstallPwa() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.then(function () {
+        deferredInstallPrompt = null;
+        var banner = document.getElementById("installBanner");
+        if (banner) banner.classList.remove("show");
+      });
+    }
+
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (!isRunningStandalone() && !isDismissedRecently()) {
+        var banner = document.getElementById("installBanner");
+        var btn = document.getElementById("btnInstallPwa");
+        if (btn) btn.style.display = "inline-block";
+        if (banner) banner.classList.add("show");
+      }
+    });
+
+    window.addEventListener("appinstalled", function () {
+      deferredInstallPrompt = null;
+      var banner = document.getElementById("installBanner");
+      if (banner) banner.classList.remove("show");
+    });
+
+    function checkIosInstallHint() {
+      var ua = navigator.userAgent || "";
+      var isIos = /iphone|ipad|ipod/i.test(ua);
+      var isSafari = /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua);
+      if (isIos && isSafari && !isRunningStandalone() && !isDismissedRecently()) {
+        var banner = document.getElementById("installBanner");
+        var desc = document.getElementById("installBannerDesc");
+        var btn = document.getElementById("btnInstallPwa");
+        if (desc) desc.innerText = "Ketuk ikon Bagikan (↑) di bawah Safari lalu pilih 'Tambah ke Layar Utama'.";
+        if (btn) btn.style.display = "none";
+        if (banner) banner.classList.add("show");
+      }
+    }
+
+    // Monitor Online / Offline
+    function updateOnlineStatus() {
+      var ov = document.getElementById("offlineOverlay");
+      if (!ov) return;
+      if (navigator.onLine) ov.classList.remove("show");
+      else ov.classList.add("show");
+    }
+
+    window.addEventListener("online", updateOnlineStatus);
+    window.addEventListener("offline", updateOnlineStatus);
+    window.addEventListener("resize", resizeApp);
+    window.addEventListener("orientationchange", function () { setTimeout(resizeApp, 300); });
+
+    // Registrasi Service Worker PWA
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function (err) {
+          console.warn("SW register skipped:", err);
         });
+      });
+    }
 
-        resizeApp();
-    </script>
+    // Fallback timeout loading 12 detik untuk koneksi kebun lambat
+    setTimeout(hideLoading, 12000);
+
+    updateOnlineStatus();
+    resizeApp();
+    if (navigator.onLine) initFrameUrl();
+    setTimeout(checkIosInstallHint, 2500);
+  </script>
 </body>
 </html>
